@@ -1,0 +1,54 @@
+# Releases are automatic. See "How releases work" in CONTRIBUTING.md.
+#
+# 1. On every push to main, release-please reads the commit messages and keeps
+#    a "chore(main): release x.y.z" pull request open with the changelog.
+# 2. Merging that pull request creates the git tag and the GitHub release.
+# 3. If the LUAROCKS_API_KEY secret is set, the release is also published to
+#    LuaRocks, so rocks.nvim and other LuaRocks users can install it.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    name: Release pull request and tag
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          # Optional: a personal access token makes CI run on the release
+          # pull request too. Pull requests opened with the default token
+          # do not start other workflows.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  luarocks:
+    name: Publish to LuaRocks
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    env:
+      LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Skip when no LuaRocks key is set
+        if: env.LUAROCKS_API_KEY == ''
+        run: echo "::notice::LUAROCKS_API_KEY is not set, so this release was not published to LuaRocks."
+      - uses: nvim-neorocks/luarocks-tag-release@v8
+        if: env.LUAROCKS_API_KEY != ''
+        with:
+          version: ${{ needs.release-please.outputs.tag_name }}
+          summary: "Go back and forward through definition and reference jumps"
+          license: MIT
+          labels: neovim

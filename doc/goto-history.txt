@@ -1,0 +1,189 @@
+*goto-history.txt*   Go back and forward through definition jumps
+
+==============================================================================
+CONTENTS                                               *goto-history-contents*
+
+  1. Introduction ............................ |goto-history-intro|
+  2. Setup ................................... |goto-history-setup|
+  3. Commands ................................ |goto-history-commands|
+  4. Keys and terminals ...................... |goto-history-keys|
+  5. Lua API ................................. |goto-history-api|
+  6. Troubleshooting ......................... |goto-history-troubleshooting|
+  7. How it works ............................ |goto-history-internals|
+
+==============================================================================
+1. INTRODUCTION                                           *goto-history-intro*
+
+VSCode-style Go Back / Go Forward that only follows go-to-definition and
+go-to-reference jumps. It walks the |tagstack| instead of the |jumplist|, so
+searches, |gg|, |G| and jumps from earlier sessions are skipped.
+
+|CTRL-T| can only go back. This plugin adds the forward direction: positions
+you step back from are remembered per window and dropped as soon as a new
+jump moves the tag stack on, like a browser's history.
+
+Works with anything that pushes onto the tag stack, including
+|vim.lsp.buf.definition()|, the snacks.nvim and telescope.nvim LSP pickers,
+and |CTRL-]|.
+
+==============================================================================
+2. SETUP                                                  *goto-history-setup*
+
+The defaults:
+>lua
+    require("goto-history").setup({
+      keys = {
+        back = "<M-i>",    -- false for no mapping
+        forward = "<M-o>", -- false for no mapping
+      },
+      debug = false,       -- true: record every step for :GotoHistoryLog
+    })
+<
+setup() is only needed for the mappings and to turn on `debug`. The commands
+and Lua API work without it.
+
+A mistake in the options never stops Neovim from starting: an error is shown
+and the default value is used instead.
+
+                                                   *goto-history-lazy-loading*
+To load the plugin only when a key or command is first used, with lazy.nvim:
+>lua
+    {
+      "SlipsKnuten/goto-history.nvim",
+      version = "*",
+      keys = {
+        { "<M-i>", function() require("goto-history").back(vim.v.count1) end, desc = "Go back" },
+        { "<M-o>", function() require("goto-history").forward(vim.v.count1) end, desc = "Go forward" },
+      },
+      cmd = { "GotoBack", "GotoForward", "GotoHistoryLog" },
+      opts = { keys = { back = false, forward = false } },
+    }
+<
+With rocks.nvim: `:Rocks install goto-history.nvim`
+
+==============================================================================
+3. COMMANDS                                            *goto-history-commands*
+
+                                                                   *:GotoBack*
+:[count]GotoBack     Go back [count] definition jumps.
+
+                                                                *:GotoForward*
+:[count]GotoForward  Go forward [count] jumps after |:GotoBack|.
+
+                                                             *:GotoHistoryLog*
+:GotoHistoryLog      Show the log in a split. See |goto-history-log|.
+
+==============================================================================
+4. KEYS AND TERMINALS                                      *goto-history-keys*
+
+Both mappings take a count, for example `3<M-i>`. Going forward also sets
+the |'| mark, so |CTRL-O| still takes you back across the jump.
+
+Neovim only sees a key after the terminal has translated it, so whether
+Alt+i reaches Neovim depends on the terminal, not on this plugin.
+
+Linux and Windows ~
+Alt+i and Alt+o work in most terminals, including Windows Terminal, without
+any setup.
+
+macOS ~
+By default the Option key types special characters (Option+o types `ø`), so
+the mappings never fire. Make Option act as Alt (Meta):
+
+    Terminal.app   Settings > Profiles > Keyboard > Use Option as Meta key
+    iTerm2         Settings > Profiles > Keys > Left Option key: Esc+
+    Ghostty        `macos-option-as-alt = true`
+    kitty          `macos_option_as_alt yes`
+    Alacritty      `[window]` > `option_as_alt = "Both"`
+    WezTerm        Left Option already works
+                   (`send_composed_key_when_left_alt_is_pressed = false`)
+    Neovide        `vim.g.neovide_input_macos_option_key_is_meta = "only_left"`
+
+Other keys ~
+Any key Neovim can map works. These match other editors, and each is tested
+on Linux, macOS and Windows:
+
+    From                          back            forward ~
+    VSCode on Windows             `<M-Left>`        `<M-Right>`
+    VSCode on Linux               `<C-M-->`         `<C-S-->`
+    VSCode on macOS               `<C-->`           `<C-S-->`
+    Safari, Xcode (macOS GUIs)    `<D-[>`           `<D-]>`
+
+Ctrl+- and Ctrl+Shift+- need a terminal that reports them separately, as
+kitty, WezTerm, Ghostty and foot do. Older terminals send Ctrl+- as `<C-_>`,
+so map that instead. The Cmd key (`<D-…>`) only reaches Neovim in GUIs such
+as Neovide, not in terminals.
+
+==============================================================================
+5. LUA API                                                  *goto-history-api*
+
+back({count})                                            *goto-history.back()*
+    Go back {count} (default 1) jumps. Returns the number of steps taken.
+
+forward({count})                                      *goto-history.forward()*
+    Go forward {count} (default 1) jumps. Returns the number of steps taken.
+
+clear({win})                                            *goto-history.clear()*
+    Forget the forward history of {win} (default: current window).
+
+get_trail({win})                                    *goto-history.get_trail()*
+    The jumps you can move through in {win} (default: current window):
+>lua
+    {
+      back = { ... },    -- where back() goes: the oldest first
+      current = { ... }, -- where the cursor is now
+      forward = { ... }, -- where forward() goes: the next one first
+    }
+<
+    Each entry is `{ buf = <buffer number>, pos = { line, column } }`, with
+    the line counted from 1 and the column from 0. Reading the trail never
+    changes it.
+
+    For example, a statusline component showing the steps each way:
+>lua
+    local function jump_trail()
+      local trail = require("goto-history").get_trail()
+      return string.format("◀ %d  ▶ %d", #trail.back, #trail.forward)
+    end
+<
+open_log()                                           *goto-history.open_log()*
+    Show the log in a split. Same as |:GotoHistoryLog|.
+
+==============================================================================
+6. TROUBLESHOOTING                              *goto-history-troubleshooting*
+
+Start with:
+>vim
+    :checkhealth goto-history
+<
+It checks the Neovim version, whether setup() ran, whether the keys are
+mapped to this plugin and not to something else, and whether a language
+server that can go to definition is running. If you lazy-load the plugin and
+Neovim says "No healthcheck found", use a key or command once first, or run
+`:Lazy load goto-history.nvim`.
+
+                                                            *goto-history-log*
+Warnings and errors are shown with |vim.notify()|, so they also appear in
+|:messages| and in LazyVim's notification history (<leader>n).
+
+To see every step, set `debug = true`, reproduce the problem, and run
+|:GotoHistoryLog|. The log is kept in memory only, never written to a file,
+and holds the newest 500 lines. Each step shows where it went from and to:
+>
+    10:32:01 [DEBUG] back: lua/fs.lua:12:5 -> lua/util.lua:40:9 (tag stack 3 -> 2)
+<
+==============================================================================
+7. HOW IT WORKS                                       *goto-history-internals*
+
+Going back is just |:pop|. Going forward is the hard part: the tag stack only
+stores where each jump came from, and |:tag| would look the symbol up again
+by name instead of returning to the spot you left. So when you go back, the
+plugin remembers your position for that window and pairs it with the tag
+stack index. Going forward jumps there and pushes the position you left onto
+the tag stack, so going back again still works. If the tag stack index no
+longer matches, because you made a new jump, the forward history is dropped.
+
+The comment at the top of `lua/goto-history/history.lua` explains this
+in more detail.
+
+ vim:tw=78:ts=8:ft=help:norl:

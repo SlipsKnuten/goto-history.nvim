@@ -1,0 +1,21 @@
+# Pull requests are squash-merged, so the pull request title becomes the
+# commit message, and release-please builds the changelog from it.
+# This check tells contributors early if the title needs changing.
+# See "Commit messages" in CONTRIBUTING.md.
+name: Pull request title
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  conventional-commit:
+    name: Title follows Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
