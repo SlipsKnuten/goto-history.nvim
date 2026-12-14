@@ -1,0 +1,81 @@
+*tagstack-history.txt*   Go back and forward through definition jumps
+
+==============================================================================
+CONTENTS                                           *tagstack-history-contents*
+
+  1. Introduction ............................ |tagstack-history-intro|
+  2. Setup ................................... |tagstack-history-setup|
+  3. Commands ................................ |tagstack-history-commands|
+  4. Lua API ................................. |tagstack-history-api|
+  5. Troubleshooting ......................... |tagstack-history-log|
+
+==============================================================================
+1. INTRODUCTION                                       *tagstack-history-intro*
+
+VSCode-style Go Back / Go Forward that only follows go-to-definition and
+go-to-reference jumps. It walks the |tagstack| instead of the |jumplist|, so
+searches, |gg|, |G| and jumps from earlier sessions are skipped.
+
+|CTRL-T| can only go back. This plugin adds the forward direction: positions
+you step back from are remembered per window and dropped as soon as a new
+jump moves the tag stack on, like a browser's history.
+
+Works with anything that pushes onto the tag stack, including
+|vim.lsp.buf.definition()|, the snacks.nvim and telescope.nvim LSP pickers,
+and |CTRL-]|.
+
+==============================================================================
+2. SETUP                                              *tagstack-history-setup*
+
+The defaults:
+>lua
+    require("tagstack-history").setup({
+      keys = {
+        back = "<M-i>",    -- false for no mapping
+        forward = "<M-o>", -- false for no mapping
+      },
+      log_level = "warn",  -- "debug", "info", "warn", "error" or "off"
+      log_file = nil,      -- nil: stdpath("log") .. "/tagstack-history.log"
+    })
+<
+setup() is only needed for the mappings and to change logging. The commands
+and Lua API work without it.
+
+A mistake in the options never stops Neovim from starting: an error is shown
+and the default value is used instead.
+
+==============================================================================
+3. COMMANDS                                        *tagstack-history-commands*
+
+                                                               *:TagstackBack*
+:[count]TagstackBack     Go back [count] definition jumps.
+
+                                                            *:TagstackForward*
+:[count]TagstackForward  Go forward [count] jumps after |:TagstackBack|.
+
+                                                                *:TagstackLog*
+:TagstackLog             Open the log file in a split.
+
+==============================================================================
+4. LUA API                                              *tagstack-history-api*
+
+back({count})                                       *tagstack-history.back()*
+    Go back {count} (default 1) jumps. Returns the number of steps taken.
+
+forward({count})                                 *tagstack-history.forward()*
+    Go forward {count} (default 1) jumps. Returns the number of steps taken.
+
+clear({win})                                       *tagstack-history.clear()*
+    Forget the forward history of {win} (default: current window).
+
+open_log()                                      *tagstack-history.open_log()*
+    Open the log file in a split. Same as |:TagstackLog|.
+
+==============================================================================
+5. TROUBLESHOOTING                                      *tagstack-history-log*
+
+Warnings and errors are shown with |vim.notify()| and written to the log
+file. To record every step, set `log_level = "debug"`, reproduce the
+problem, and run |:TagstackLog|.
+
+ vim:tw=78:ts=8:ft=help:norl:
