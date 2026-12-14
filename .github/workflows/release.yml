@@ -45,7 +45,7 @@ jobs:
       - name: Skip when no LuaRocks key is set
         if: env.LUAROCKS_API_KEY == ''
         run: echo "::notice::LUAROCKS_API_KEY is not set, so this release was not published to LuaRocks."
-      - uses: nvim-neorocks/luarocks-tag-release@v7
+      - uses: nvim-neorocks/luarocks-tag-release@v8
         if: env.LUAROCKS_API_KEY != ''
         with:
           version: ${{ needs.release-please.outputs.tag_name }}
