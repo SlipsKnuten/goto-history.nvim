@@ -1,0 +1,66 @@
+# Runs on every pull request and every push to main.
+# The same checks run locally with `make check`.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Formatting (stylua)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: latest
+          args: --check lua plugin tests demo
+
+  lint:
+    name: Lint (luacheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lunarmodules/luacheck@v1
+        with:
+          args: lua plugin tests demo
+
+  test:
+    name: Tests (Neovim ${{ matrix.neovim }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every supported operating system on the current stable release.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        neovim: [stable]
+        include:
+          # The oldest supported version; keep it in step with the README.
+          - os: ubuntu-latest
+            neovim: v0.10.4
+          # Catch upcoming breaking changes early.
+          - os: ubuntu-latest
+            neovim: nightly
+    defaults:
+      run:
+        # Git Bash on Windows, so the commands are the same everywhere.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        id: neovim
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+      # These are the commands behind `make test` and `make docs`, run
+      # directly because Windows runners do not come with make.
+      - name: Run tests
+        run: '"${{ steps.neovim.outputs.executable }}" --headless --clean -l tests/run.lua'
+      - name: Check the help file builds
+        run: '"${{ steps.neovim.outputs.executable }}" --headless --clean -c "try | helptags doc | catch | cquit 1 | endtry" -c "qall!"'

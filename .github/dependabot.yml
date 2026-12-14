@@ -1,0 +1,14 @@
+# Keeps the GitHub Actions used in .github/workflows up to date.
+# All updates are grouped into one pull request a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"

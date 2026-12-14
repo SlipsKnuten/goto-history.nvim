@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work the way the README says it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. The more of the fields below you fill in, the faster it can be fixed.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a Lua file with a language server attached
+        2. Press `gd` on a function call
+        3. Press `<M-i>`
+        4. ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: |
+        Set `log_level = "debug"` in your options, reproduce the bug, then run `:TagstackLog` and paste the lines from that attempt.
+      render: text
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal config
+      description: |
+        If you can, reproduce the bug with [repro.lua](https://github.com/SlipsKnuten/tagstack-history.nvim/blob/main/repro.lua) (`nvim -u repro.lua`) and paste the config you used.
+      render: lua
+  - type: input
+    id: nvim-version
+    attributes:
+      label: Neovim version
+      description: The first line of `nvim --version`
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+  - type: input
+    id: picker
+    attributes:
+      label: LSP picker or distribution
+      description: For example LazyVim, snacks.nvim, telescope.nvim, or plain vim.lsp.buf.definition()
