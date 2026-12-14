@@ -5,7 +5,9 @@
 VSCode-style **Go Back / Go Forward**, but only through go-to-definition and
 go-to-reference jumps.
 
-![Going to two definitions, searching, then going back and forward with Alt+i and Alt+o. The search is skipped.](media/demo.gif)
+![Two gd jumps and a search, then Alt+i back twice and Alt+o forward twice. A jump trail panel shows where in the trace the cursor is, and that the search was skipped.](media/demo.gif)
+
+<sub>The "jump trail" panel on the right is drawn by the demo from <code>get_trail()</code> (see <a href="#lua-api">Lua API</a>); the plugin itself adds no windows.</sub>
 
 Neovim's jumplist (`<C-o>`/`<C-i>`) records searches, `gg`/`G`, `%` and
 jumps restored from earlier sessions, so stepping back to where you were
@@ -82,6 +84,30 @@ message and the default is used instead.
 | `<M-i>` | `:[count]TagstackBack` | `require("tagstack-history").back(count)` |
 | `<M-o>` | `:[count]TagstackForward` | `require("tagstack-history").forward(count)` |
 | | `:TagstackLog` | `require("tagstack-history").open_log()` |
+
+### Lua API
+
+`require("tagstack-history").get_trail()` returns the jumps you can move
+through in the current window:
+
+```lua
+{
+  back = { ... },    -- where back() goes: the oldest first, the next one last
+  current = { ... }, -- where the cursor is now
+  forward = { ... }, -- where forward() goes: the next one first
+}
+-- each entry is { buf = <buffer number>, pos = { line, column } }
+```
+
+For example, a statusline component showing how many steps you can take
+each way:
+
+```lua
+local function jump_trail()
+  local trail = require("tagstack-history").get_trail()
+  return string.format("◀ %d  ▶ %d", #trail.back, #trail.forward)
+end
+```
 
 Both mappings take a count. Each window has its own history, like the tag
 stack itself. Going forward also sets the `'` mark, so `<C-o>` still takes

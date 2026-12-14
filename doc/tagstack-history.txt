@@ -68,6 +68,19 @@ forward({count})                                 *tagstack-history.forward()*
 clear({win})                                       *tagstack-history.clear()*
     Forget the forward history of {win} (default: current window).
 
+get_trail({win})                               *tagstack-history.get_trail()*
+    The jumps you can move through in {win} (default: current window):
+>lua
+    {
+      back = { ... },    -- where back() goes: the oldest first
+      current = { ... }, -- where the cursor is now
+      forward = { ... }, -- where forward() goes: the next one first
+    }
+<
+    Each entry is `{ buf = <buffer number>, pos = { line, column } }`, with
+    the line counted from 1 and the column from 0. Reading the trail never
+    changes it.
+
 open_log()                                      *tagstack-history.open_log()*
     Open the log file in a split. Same as |:TagstackLog|.
 

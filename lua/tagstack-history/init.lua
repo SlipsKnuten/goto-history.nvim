@@ -18,6 +18,13 @@ local utils = require("tagstack-history.utils")
 
 local M = {}
 
+-- Types ---------------------------------------------------------------------
+
+---@class tagstack_history.Trail
+---@field back tagstack_history.Location[] where back() goes, the oldest first and the next one last
+---@field current tagstack_history.Location where the cursor is now
+---@field forward tagstack_history.Location[] where forward() goes, the next one first
+
 -- State ---------------------------------------------------------------------
 
 -- Mappings created by the last setup() call, so a second call can remove
@@ -87,6 +94,36 @@ local function forward_steps(count)
   return steps_taken
 end
 
+--- Where back() would go, the oldest first: the spot each jump below the
+--- current tag stack index came from.
+---@param win integer
+---@return tagstack_history.Location[]
+local function get_back_locations(win)
+  local tagstack = vim.fn.gettagstack(win)
+  local locations = {}
+  for index = 1, tagstack.curidx - 1 do
+    local from = tagstack.items[index].from
+    local buf = from[1]
+    if buf == 0 then
+      buf = vim.api.nvim_win_get_buf(win) -- 0 means the window's own buffer
+    end
+    -- The tag stack counts columns from 1, Location from 0.
+    table.insert(locations, { buf = buf, pos = { from[2], from[3] - 1 } })
+  end
+  return locations
+end
+
+---@param win integer
+---@return tagstack_history.Trail
+local function build_trail(win)
+  local trail = {
+    back = get_back_locations(win),
+    current = utils.get_current_location(win),
+    forward = history.get_forward_locations(win, utils.get_tagstack_index(win)),
+  }
+  return trail
+end
+
 -- Start-up ------------------------------------------------------------------
 
 history.enable_window_cleanup()
@@ -125,6 +162,23 @@ function M.clear(win)
     target_win = vim.api.nvim_get_current_win()
   end
   history.clear(target_win)
+end
+
+--- The jumps you can go back and forward through in a window, for example to
+--- show `#trail.back` and `#trail.forward` in a statusline.
+---@param win? integer default: the current window
+---@return tagstack_history.Trail
+function M.get_trail(win)
+  local target_win = win
+  if target_win == nil or target_win == 0 then
+    target_win = vim.api.nvim_get_current_win()
+  end
+
+  local ok, trail = utils.call_safely("get_trail", build_trail, target_win)
+  if not ok then
+    return { back = {}, current = utils.get_current_location(target_win), forward = {} }
+  end
+  return trail
 end
 
 --- Open the log file in a split.

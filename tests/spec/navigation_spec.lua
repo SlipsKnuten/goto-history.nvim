@@ -97,6 +97,68 @@ describe("back and forward", function()
   end)
 end)
 
+describe("get_trail", function()
+  before_each(function()
+    helpers.reset(buffer_a)
+  end)
+
+  ---@param location tagstack_history.Location
+  ---@return string
+  local function describe_location(location)
+    local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(location.buf), ":t")
+    return name .. ":" .. location.pos[1]
+  end
+
+  ---@param locations tagstack_history.Location[]
+  ---@return string[]
+  local function describe_locations(locations)
+    local descriptions = {}
+    for _, location in ipairs(locations) do
+      table.insert(descriptions, describe_location(location))
+    end
+    return descriptions
+  end
+
+  it("is empty before any jump", function()
+    local trail = tagstack_history.get_trail()
+    assert.equals({}, trail.back)
+    assert.equals("a.lua:1", describe_location(trail.current))
+    assert.equals({}, trail.forward)
+  end)
+
+  it("lists back spots oldest first and forward spots next first", function()
+    helpers.jump_to_definition(buffer_b, 5)
+    helpers.jump_to_definition(buffer_c, 3)
+    helpers.jump_to_definition(buffer_d, 7)
+    tagstack_history.back(2)
+
+    local trail = tagstack_history.get_trail()
+    assert.equals({ "a.lua:1" }, describe_locations(trail.back))
+    assert.equals("b.lua:5", describe_location(trail.current))
+    assert.equals({ "c.lua:3", "d.lua:7" }, describe_locations(trail.forward))
+  end)
+
+  it("drops the forward spots after a new jump", function()
+    helpers.jump_to_definition(buffer_b, 5)
+    helpers.jump_to_definition(buffer_c, 3)
+    tagstack_history.back()
+    helpers.jump_to_definition(buffer_d, 7)
+
+    local trail = tagstack_history.get_trail()
+    assert.equals({ "a.lua:1", "b.lua:5" }, describe_locations(trail.back))
+    assert.equals({}, trail.forward)
+  end)
+
+  it("does not change the history by reading it", function()
+    helpers.jump_to_definition(buffer_b, 5)
+    tagstack_history.back()
+    tagstack_history.get_trail()
+
+    tagstack_history.forward()
+    helpers.assert_at(buffer_b, 5)
+  end)
+end)
+
 describe("counts", function()
   before_each(function()
     helpers.reset(buffer_a)

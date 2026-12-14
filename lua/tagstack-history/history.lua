@@ -123,6 +123,24 @@ function M.consume_next(win, new_tagstack_index)
   history.tagstack_index = new_tagstack_index
 end
 
+--- The spots forward would visit, the next one first. Only reads: unlike
+--- get_next(), an out-of-date history is not dropped here.
+---@param win integer
+---@param tagstack_index integer the window's current tag stack index
+---@return tagstack_history.Location[]
+function M.get_forward_locations(win, tagstack_index)
+  local locations = {}
+  local history = histories_by_window[win]
+  if history == nil or history.tagstack_index ~= tagstack_index then
+    return locations
+  end
+
+  for index = #history.locations, 1, -1 do
+    table.insert(locations, history.locations[index])
+  end
+  return locations
+end
+
 --- Forget the forward history of one window.
 ---@param win integer
 function M.clear(win)

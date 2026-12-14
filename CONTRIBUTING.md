@@ -57,7 +57,7 @@ Useful commands (`make help` lists them):
 ```
 plugin/tagstack-history.lua     user commands, created at start-up
 lua/tagstack-history/
-  init.lua         public API: setup(), back(), forward(), clear(), open_log()
+  init.lua         public API: setup(), back(), forward(), clear(), get_trail(), open_log()
   constants.lua    values shared by several modules
   config.lua       default options, and checking what the user passed in
   log.lua          log file and notifications
@@ -249,7 +249,7 @@ re-record it after a change instead of filming it by hand.
 | File | What it is |
 |---|---|
 | `demo/demo.tape` | The recording script: every key press and pause. |
-| `demo/init.lua` | The Neovim config used for the recording. It shows a label naming each key. |
+| `demo/init.lua` | The Neovim config used for the recording. It names each key just before it acts, flashes the line each jump lands on, and draws a "jump trail" panel from `get_trail()`. |
 | `demo/project/` | The tiny Lua project the demo navigates. |
 | `media/demo.gif` | The result. Commit it together with the change that made it. |
 
@@ -264,7 +264,7 @@ make demo
 `MASON_BIN=/other/path` if yours is elsewhere. To try the demo by hand, run
 `cd demo/project && nvim -u ../init.lua main.lua`.
 
-Keep the GIF short (under 20 seconds) and under 2 MB, so the README loads
+Keep the GIF under 30 seconds and under 2 MB, so the README loads
 quickly.
 
 ## How releases work
