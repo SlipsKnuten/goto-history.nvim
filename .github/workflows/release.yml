@@ -23,7 +23,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: release
         with:
           # Optional: a personal access token makes CI run on the release
@@ -45,7 +45,7 @@ jobs:
       - name: Skip when no LuaRocks key is set
         if: env.LUAROCKS_API_KEY == ''
         run: echo "::notice::LUAROCKS_API_KEY is not set, so this release was not published to LuaRocks."
-      - uses: nvim-neorocks/luarocks-tag-release@v8
+      - uses: nvim-neorocks/luarocks-tag-release@v9
         if: env.LUAROCKS_API_KEY != ''
         with:
           version: ${{ needs.release-please.outputs.tag_name }}
